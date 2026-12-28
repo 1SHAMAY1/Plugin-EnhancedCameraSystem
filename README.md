@@ -1,75 +1,31 @@
-# Enhanced Camera System (ECS) for Unreal Engine 5
+# Enhanced Camera System
 
-[![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.8%2B-blue?logo=unrealengine&logoColor=white)](https://www.unrealengine.com/)
-[![Tests](https://img.shields.io/badge/Automation%20Tests-8%2F8%20Passing-brightgreen)](#verified-automation-tests)
-[![Pre-Compiled](https://img.shields.io/badge/Binaries-Win64%20Pre--Compiled%20Included-brightgreen)](README.md)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Author](https://img.shields.io/badge/Author-Shankharaj%20Datta-blue?logo=linkedin)](https://www.linkedin.com/in/shankharaj-datta-45921a28a/)
+> Data-driven **Unreal Engine 5.8+** camera framework built around `AEnhancedPlayerCameraManager` and a prioritized LIFO push/pop camera stack with immediate pull-in anti-clipping collision caching and ease-in-out transition blending.
 
-A modular, data-driven camera framework for **Unreal Engine 5.8+** built around `AEnhancedPlayerCameraManager` and a **LIFO non-additive camera stack** (`FCameraStackEntry`).
+[![UE 5.8+](https://img.shields.io/badge/Unreal%20Engine-5.8%2B-black.svg?logo=unrealengine)](https://www.unrealengine.com)
+[![Tests](https://img.shields.io/badge/Tests-8%2F8%20Passing-brightgreen.svg)](docs/USER_GUIDE.md#verified-automation-tests)
+[![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](LICENSE)
 
-> [!TIP]
-> **Zero Compilation Required for Blueprint Users**: Pre-compiled Win64 editor binaries (`.dll` + `.modules`) for Unreal Engine 5.8 are included at the repository root.
+![EnhancedCameraSystem Banner](Resources/social-preview.png)
 
----
+## Highlights
+- **LIFO Camera Stack**: `PushCameraMode`, `PopCameraMode`, `SetCameraModeByTag`, and `SetCameraModeConfig`.
+- **Data-Driven Mode Assets**: `UGenericCameraModeConfig`, `UInputFollowCameraModeConfig`, `UInputToDistanceCurveCameraModeConfig`, and `UCameraModeMap`.
+- **Anti-Clipping Collision**: Sphere-sweep on `ECC_Camera` with immediate pull-in snap on wall/corner contact and smooth pull-out interpolation.
+- **Pre-Compiled Win64**: Drop-in `.dll` + `.modules` included.
 
-## Key Features
+## Quick Install
+1. Download `EnhancedCameraSystem-UE5.8-v1.0.0.zip` from [Releases](https://github.com/1SHAMAY1/Plugin-EnhancedCameraSystem/releases/tag/v1.0.0) (or clone into `Plugins/EnhancedCameraSystem/`).
+2. Enable under **Edit > Plugins > Gameplay** and set `PlayerCameraManagerClass` to `AEnhancedPlayerCameraManager`.
 
-- **LIFO Camera Stack**: Deterministic `PushCameraMode` / `PopCameraMode` / `SetCameraModeByTag` / `SetCameraModeConfig` state management inside `AEnhancedPlayerCameraManager`.
-- **Data-Driven Mode Assets**: Subclass `UCameraModeConfigBase` or use the included configs:
-  - `UGenericCameraModeConfig`
-  - `UInputFollowCameraModeConfig`
-  - `UInputToDistanceCurveCameraModeConfig`
-- **Ease-In-Out Transition Blending**: Live interpolation of Location, Rotation, and FOV from `PreviousTransform` using `TransitionDuration`.
-- **Safe Sphere-Sweep Collision**: Sweeps from pawn pivot to desired camera location on `ECC_Camera`, offsets away from blocking surfaces (`+ImpactNormal`), and preserves minimum pivot clearance.
-- **View-Angle Clamp Management**: Applies per-mode pitch/yaw/roll clamps and automatically restores saved defaults when switching to unclamped or null modes.
-- **GameplayTag Mapping**: `UCameraModeMap` maps `FGameplayTag` keys to camera mode configs for clean GAS/Blueprint switching.
-
----
-
-## Installation
-
-Clone or extract the repository directly into your project's `Plugins/` folder:
-```text
-YourProject/
-└── Plugins/
-    └── EnhancedCameraSystem/
-        ├── EnhancedCameraSystem.uplugin
-        ├── Binaries/Win64/
-        ├── Resources/
-        └── Source/
-```
-Enable **Enhanced Camera System** under **Edit > Plugins > Gameplay** and set your PlayerController's `PlayerCameraManagerClass` to `AEnhancedPlayerCameraManager`.
+## Documentation
+| Guide | Description |
+| :--- | :--- |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Setup, console commands, and headless tests |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Camera stack, blending, collision, and view-limit restore |
+| [CHANGELOG.md](CHANGELOG.md) | Version history and release notes |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, code style, and PR checklist |
+| [SECURITY.md](SECURITY.md) | Private vulnerability reporting |
 
 ---
-
-## Debug Console Commands
-
-- `EnhancedCameraSystem.Debug [0|1]` — Toggle live camera debug spheres, lines, and HUD readout.
-- `EnhancedCameraSystem.DebugSet [0|1]` — Explicitly set debug drawing state.
-
----
-
-## Verified Automation Tests
-
-All **8/8** headless automation tests pass on **Unreal Engine 5.8.4** (`EXIT CODE: 0`), including real Chaos `UWorld` wall/corner clipping and origin smoothness tests:
-- `EnhancedCamera.Collision.OffsetMovesAwayFromWall`
-- `EnhancedCamera.Blending.TransitionAdvancesAndCompletes`
-- `EnhancedCamera.Clamps.RestoreDefaultsOnUnclampedMode`
-- `EnhancedCamera.InputFollow.PitchDeltaUsesShortestUnwind`
-- `EnhancedCamera.Stack.PushPopPreservesModesAtOrigin`
-- `EnhancedCamera.Physics.WallClippingAndBounds`
-- `EnhancedCamera.Physics.CornerClippingAndBounds`
-- `EnhancedCamera.Smoothness.LagAndNoJitterAtOrigin`
-
----
-
-## License & Attribution
-
-Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
-
-Created by **[Shankharaj Datta](https://www.linkedin.com/in/shankharaj-datta-45921a28a/)**.
-
----
-
-> Part of the [**Unreal Essential Suite**](https://github.com/1SHAMAY1/Unreal-Essential-Suite) — [Live Web Portal & Docs](https://1shamay1.github.io/Unreal-Essential-Suite/)
+Part of the [**Unreal Essential Suite**](https://github.com/1SHAMAY1/Unreal-Essential-Suite) · [MIT License](LICENSE) · [Shankharaj Datta](https://www.linkedin.com/in/shankharaj-datta-45921a28a/)
