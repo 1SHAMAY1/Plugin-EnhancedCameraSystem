@@ -112,7 +112,7 @@ FCameraTransformResult UInputFollowCameraModeConfig::CalculateCamera_Implementat
     }
     else if (!ControlRotation.IsNearlyZero(0.001f) && !bUsePitch)
     {
-        // if control rotation is present and we aren't using input-driven pitch, keep control pitch
+        // if control rotation is present and we aren't using input-driven pitch, keep current pitch
         DesiredRot.Pitch = CurrentCameraRotation.Pitch;
     }
     // else keep current pitch
@@ -131,10 +131,8 @@ FCameraTransformResult UInputFollowCameraModeConfig::CalculateCamera_Implementat
     bool bInjectedControllerInput = false;
     if (bApplyAsInput && bHasInput && DeltaTime > KINDA_SMALL_NUMBER)
     {
-        const float DeltaYaw   = FMath::UnwindRadians(FMath::DegreesToRadians(Clamped.Yaw - CurrentCameraRotation.Yaw)) * (180.0f / PI);
-        const float RawDeltaPitch = (CurrentCameraRotation.Pitch < 90.f)
-            ? (Clamped.Pitch + CurrentCameraRotation.Pitch)
-            : (Clamped.Pitch - CurrentCameraRotation.Pitch);
+        const float DeltaYaw = FMath::UnwindDegrees(Clamped.Yaw - CurrentCameraRotation.Yaw);
+        const float RawDeltaPitch = FMath::UnwindDegrees(Clamped.Pitch - CurrentCameraRotation.Pitch);
 
         const float DeltaPitch = FMath::IsNearlyZero(RawDeltaPitch, KINDA_SMALL_NUMBER) ? 0.f : RawDeltaPitch;
 
