@@ -1,4 +1,6 @@
-﻿#include "EnhancedCameraSystem.h"
+// Copyright (c) 2026 Shankharaj Datta. All Rights Reserved. Licensed under the MIT License.
+
+#include "EnhancedCameraSystem.h"
 
 #define LOCTEXT_NAMESPACE "FEnhancedCameraSystemModule"
 

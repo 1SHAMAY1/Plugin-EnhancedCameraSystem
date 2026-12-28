@@ -1,4 +1,6 @@
-﻿#include "EnhancedCameraTypes.h"
+// Copyright (c) 2026 Shankharaj Datta. All Rights Reserved. Licensed under the MIT License.
+
+#include "EnhancedCameraTypes.h"
 
 namespace EnhancedCameraGameplayTags
 {

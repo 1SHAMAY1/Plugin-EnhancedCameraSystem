@@ -1,4 +1,6 @@
-﻿#include "CameraModeConfigs/InputToDistanceCurveCameraModeConfig.h"
+// Copyright (c) 2026 Shankharaj Datta. All Rights Reserved. Licensed under the MIT License.
+
+#include "CameraModeConfigs/InputToDistanceCurveCameraModeConfig.h"
 #include "GameFramework/Pawn.h"
 #include "Components/MeshComponent.h"
 #include "Curves/CurveFloat.h"
@@ -137,7 +139,7 @@ FCameraTransformResult UInputToDistanceCurveCameraModeConfig::CalculateCamera_Im
     const FVector PivotWorld = PivotBase + PivotOffsetWorld;
 
     // 3) Determine rotation to use for sampling and camera orientation
-    // Note: rotation is computed independently of curve outputs — curves will NOT modify rotation.
+    // Note: rotation is computed independently of curve outputs - curves will NOT modify rotation.
     FRotator DesiredRotation = CurrentCameraRotation;
     //const bool bHaveControl = !ControlRotation.IsNearlyZero(0.001f);
 

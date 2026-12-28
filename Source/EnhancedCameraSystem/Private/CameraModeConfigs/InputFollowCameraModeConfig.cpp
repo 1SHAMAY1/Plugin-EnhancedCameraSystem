@@ -1,4 +1,6 @@
-﻿#include "CameraModeConfigs/InputFollowCameraModeConfig.h"
+// Copyright (c) 2026 Shankharaj Datta. All Rights Reserved. Licensed under the MIT License.
+
+#include "CameraModeConfigs/InputFollowCameraModeConfig.h"
 #include "Components/MeshComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/Controller.h"

@@ -1,4 +1,6 @@
-﻿#include "EnhancedPlayerCameraManager.h"
+// Copyright (c) 2026 Shankharaj Datta. All Rights Reserved. Licensed under the MIT License.
+
+#include "EnhancedPlayerCameraManager.h"
 
 #include "GameFramework/Pawn.h"
 #include "Camera/CameraTypes.h"
