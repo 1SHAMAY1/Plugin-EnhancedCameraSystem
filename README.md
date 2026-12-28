@@ -14,6 +14,18 @@
 - **Anti-Clipping Collision**: Sphere-sweep on `ECC_Camera` with immediate pull-in snap on wall/corner contact and smooth pull-out interpolation.
 - **Pre-Compiled Win64**: Drop-in `.dll` + `.modules` included.
 
+## How It Works
+
+```mermaid
+flowchart LR
+    Trigger["GAS / Input / Blueprint Trigger"] --> Mgr["AEnhancedPlayerCameraManager"]
+    Map["UCameraModeMap (EGCM.Mode Tags)"] --> Mgr
+    Mgr --> Stack["LIFO CameraStack (Push / Pop)"]
+    Stack --> Calc["UCameraModeConfigBase::CalculateCamera"]
+    Calc --> Coll["Safe Collision Pull-In + LastCollisionLocation"]
+    Coll --> Blend["Clamp Save/Restore + Ease-In-Out Blend"]
+```
+
 ## Quick Install
 1. Download `EnhancedCameraSystem-UE5.8-v1.0.0.zip` from [Releases](https://github.com/1SHAMAY1/Plugin-EnhancedCameraSystem/releases/tag/v1.0.0) (or clone into `Plugins/EnhancedCameraSystem/`).
 2. Enable under **Edit > Plugins > Gameplay** and set `PlayerCameraManagerClass` to `AEnhancedPlayerCameraManager`.
@@ -22,6 +34,7 @@
 | Guide | Description |
 | :--- | :--- |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Setup, console commands, and headless tests |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Full C++ & Blueprint API reference (signatures, access & purpose) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Camera stack, blending, collision, and view-limit restore |
 | [CHANGELOG.md](CHANGELOG.md) | Version history and release notes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, code style, and PR checklist |

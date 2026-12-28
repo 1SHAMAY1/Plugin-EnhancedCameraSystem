@@ -19,6 +19,20 @@
 
 ---
 
+## Overview Flowchart
+
+```mermaid
+flowchart LR
+    Trigger["GAS / Input / Blueprint Trigger"] --> Mgr["AEnhancedPlayerCameraManager"]
+    Map["UCameraModeMap (EGCM.Mode Tags)"] --> Mgr
+    Mgr --> Stack["LIFO CameraStack (Push / Pop)"]
+    Stack --> Calc["UCameraModeConfigBase::CalculateCamera"]
+    Calc --> Coll["Safe Collision Pull-In + LastCollisionLocation"]
+    Coll --> Blend["Clamp Save/Restore + Ease-In-Out Blend"]
+```
+
+---
+
 ## 1. Installation
 1. Download `EnhancedCameraSystem-UE5.8-v1.0.0.zip` or clone into `<YourProject>/Plugins/EnhancedCameraSystem/`.
 2. Enable **EnhancedCameraSystem** under **Edit → Plugins**.
@@ -165,35 +179,11 @@ Test suite location: `Source/EnhancedCameraSystem/Private/Tests/EnhancedCameraTe
 
 ---
 
-## Complete C++ & Blueprint API Reference
+## Documentation Navigation
 
-> Verified directly from `Source/**/Public/*.h`. Every signature, access flag, and description below matches the actual header declarations.
-
-### `UCameraModeConfigBase` (`Source/EnhancedCameraSystem/Public/CameraModeConfigs/CameraModeConfigBase.h`)
-
-| Function Signature | Access | Purpose |
-| :--- | :---: | :--- |
-| `FCameraTransformResult CalculateCamera(APawn* TargetPawn, const FVector& CurrentCameraLocation, const FRotator& CurrentCameraRotation, const FRotator& ControlRotation, float DeltaTime) const` | BP Native Event | Compute the camera transform for this mode. Added ControlRotation so the data asset can respect player input. BlueprintNativeEvent so you can override in BP DataAsset. |
-
-### `UInputToDistanceCurveCameraModeConfig` (`Source/EnhancedCameraSystem/Public/CameraModeConfigs/InputToDistanceCurveCameraModeConfig.h`)
-
-| Function Signature | Access | Purpose |
-| :--- | :---: | :--- |
-| `void SetPitchCurveAsset(UCurveFloat* CurveAsset)` | BP Callable | Blueprint-friendly setters to copy external UCurveFloat assets into the runtime curves |
-| `void SetYawCurveAsset(UCurveFloat* CurveAsset)` | BP Callable | — |
-
-### `UCameraModeMap` (`Source/EnhancedCameraSystem/Public/CameraModeMap.h`)
-
-| Function Signature | Access | Purpose |
-| :--- | :---: | :--- |
-| `UCameraModeConfigBase* FindModeByTag(const FGameplayTag& Tag) const` | BP Callable | — |
-
-### `AEnhancedPlayerCameraManager` (`Source/EnhancedCameraSystem/Public/EnhancedPlayerCameraManager.h`)
-
-| Function Signature | Access | Purpose |
-| :--- | :---: | :--- |
-| `void SetCameraModeByTag(UPARAM(meta = (Categories = "EGCM.Mode")) const FGameplayTag ModeTag)` | BP Callable | Set mode by tag at runtime |
-| `void SetCameraModeConfig(UCameraModeConfigBase* NewMode, UPARAM(meta = (Categories = "EGCM")) const FGameplayTag OptionalTag)` | BP Callable | Directly set mode |
-| `void PushCameraMode(UCameraModeConfigBase* NewMode, UPARAM(meta = (Categories = "EGCM")) const FGameplayTag OptionalTag)` | BP Callable | Push new mode (saves previous) |
-| `void PopCameraMode()` | BP Callable | Pop to previous mode |
-| `void SetCameraModeMap(UCameraModeMap* NewMap)` | BP Callable | Replace the CameraModeMap asset at runtime |
+| Document | Contents |
+| :--- | :--- |
+| [USER_GUIDE.md](USER_GUIDE.md) | Setup, directory tree, configuration & workflows |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Module design, subsystems & data flow |
+| [API_REFERENCE.md](API_REFERENCE.md) | Complete C++ & Blueprint API signatures, access flags & descriptions |
+| [../README.md](../README.md) | Overview, quick install & badges |
