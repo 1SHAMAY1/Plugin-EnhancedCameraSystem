@@ -14,13 +14,14 @@
 - **View-Angle Clamp Restoration**: Saves default `ViewPitchMin/Max`, `ViewYawMin/Max`, and `ViewRollMin/Max` and restores them when switching to unclamped or `nullptr` modes.
 - **Origin-Safe Initialization Flags**: Replaced `IsNearlyZero()` sentinels with explicit `bHasInitializedSmoothing` / `bHasInitializedCollision` booleans so world origin `(0, 0, 0)` never causes false snaps.
 - **Fixed `InputFollowCameraModeConfig` Pitch Delta Bug**: Replaced `Clamped.Pitch + CurrentCameraRotation.Pitch` (when `< 90°`) with `FMath::UnwindDegrees(Clamped.Pitch - CurrentCameraRotation.Pitch)`.
+- **Instant Pull-In Collision Clamping**: Caught by our new Chaos `UWorld` corner clipping test — pulling in toward a wall or initializing `LastCollisionLocation` now snaps cleanly instead of interpolating slowly from behind geometry, while still smoothly interpolating outward when a wall clears.
 - **Added `ENHANCEDCAMERASYSTEM_API` Export Macro** on `AEnhancedPlayerCameraManager` for proper cross-module C++ linkage & subclassing.
 - **Removed stray `UPARAM` macros** from `.cpp` definitions and legacy `Unreal_Engine_5.3` `.pdb`-bloated zip.
 
 ### Technical Specs
 - **Engine Version**: Unreal Engine 5.8+ (root plugin layout; legacy `5.3/` folder removed, `IsExperimentalVersion: false`)
 - **Platform**: Win64 Pre-Compiled (`.dll` + `.modules` included; zero `.pdb` bloat)
-- **Verified Tests**: `5/5` headless automation tests passing on UE 5.8.4 (`EXIT CODE: 0`)
+- **Verified Tests**: `8/8` headless automation tests passing on UE 5.8.4 (`EXIT CODE: 0`), including real `UWorld` Chaos wall/corner clipping, wall-removal recovery, and zero-jitter origin lag convergence.
 - **License**: MIT
 
 ### Quick Installation

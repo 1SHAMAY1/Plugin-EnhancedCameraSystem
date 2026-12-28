@@ -1,7 +1,7 @@
 # Enhanced Camera System (ECS) for Unreal Engine 5
 
 [![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.8%2B-blue?logo=unrealengine&logoColor=white)](https://www.unrealengine.com/)
-[![Tests](https://img.shields.io/badge/Automation%20Tests-5%2F5%20Passing-brightgreen)](#verified-automation-tests)
+[![Tests](https://img.shields.io/badge/Automation%20Tests-8%2F8%20Passing-brightgreen)](#verified-automation-tests)
 [![Pre-Compiled](https://img.shields.io/badge/Binaries-Win64%20Pre--Compiled%20Included-brightgreen)](README.md)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Author](https://img.shields.io/badge/Author-Shankharaj%20Datta-blue?logo=linkedin)](https://www.linkedin.com/in/shankharaj-datta-45921a28a/)
@@ -52,12 +52,15 @@ Enable **Enhanced Camera System** under **Edit > Plugins > Gameplay** and set yo
 
 ## Verified Automation Tests
 
-All **5/5** headless automation tests pass on **Unreal Engine 5.8.4** (`EXIT CODE: 0`):
+All **8/8** headless automation tests pass on **Unreal Engine 5.8.4** (`EXIT CODE: 0`), including real Chaos `UWorld` wall/corner clipping and origin smoothness tests:
 - `EnhancedCamera.Collision.OffsetMovesAwayFromWall`
 - `EnhancedCamera.Blending.TransitionAdvancesAndCompletes`
 - `EnhancedCamera.Clamps.RestoreDefaultsOnUnclampedMode`
 - `EnhancedCamera.InputFollow.PitchDeltaUsesShortestUnwind`
 - `EnhancedCamera.Stack.PushPopPreservesModesAtOrigin`
+- `EnhancedCamera.Physics.WallClippingAndBounds`
+- `EnhancedCamera.Physics.CornerClippingAndBounds`
+- `EnhancedCamera.Smoothness.LagAndNoJitterAtOrigin`
 
 ---
 

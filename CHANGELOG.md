@@ -17,6 +17,7 @@
 - Removed stray `UPARAM(...)` macros from `.cpp` definitions.
 
 ### Added
-- **5/5** headless automation tests passing on UE 5.8.4 (`EXIT CODE: 0`).
+- Snapped `LastCollisionLocation` immediately on init and when pulling in toward the pivot so the camera never clips behind walls for multiple frames (caught by the new `CornerClippingAndBounds` Chaos `UWorld` test); smooth interpolation still applies when pushing back out.
+- **8/8** headless automation tests passing on UE 5.8.4 (`EXIT CODE: 0`), including real `UWorld` wall/corner clipping and origin smoothness/no-jitter tests.
 - Pure-vector 1280×640 `Resources/social-preview.png` banner embedding `Resources/Icon128.png`.
 - `RELEASE_NOTES.md` and pre-compiled Win64 UE 5.8 editor binaries (`.dll` + `.modules` only, zero `.pdb`).

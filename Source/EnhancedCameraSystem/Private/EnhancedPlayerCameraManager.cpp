@@ -335,15 +335,18 @@ void AEnhancedPlayerCameraManager::UpdateCamera(float DeltaTime)
                 }
             }
 
-            if (!bHasInitializedCollision)
+            const bool bPullingIn = (FVector::DistSquared(TargetLocation, PivotLocation) + KINDA_SMALL_NUMBER)
+                < FVector::DistSquared(LastCollisionLocation, PivotLocation);
+
+            if (!bHasInitializedCollision || bPullingIn)
             {
-                LastCollisionLocation = DesiredCameraLocation;
+                // Snap immediately on init or when pulling in toward the pivot so the camera never clips behind walls.
+                LastCollisionLocation = TargetLocation;
                 bHasInitializedCollision = true;
             }
-
-            const float CollisionInterpSpeed = (ActiveMode->CameraCollisionInterpSpeed > 0.f) ? ActiveMode->CameraCollisionInterpSpeed : 12.f;
-            if (DeltaTime > KINDA_SMALL_NUMBER)
+            else if (DeltaTime > KINDA_SMALL_NUMBER)
             {
+                const float CollisionInterpSpeed = (ActiveMode->CameraCollisionInterpSpeed > 0.f) ? ActiveMode->CameraCollisionInterpSpeed : 12.f;
                 LastCollisionLocation = FMath::VInterpTo(LastCollisionLocation, TargetLocation, DeltaTime, CollisionInterpSpeed);
             }
             else

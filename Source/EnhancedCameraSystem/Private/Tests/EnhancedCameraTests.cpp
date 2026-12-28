@@ -5,8 +5,96 @@
 #include "EnhancedPlayerCameraManager.h"
 #include "CameraModeConfigs/GenericCameraModeConfig.h"
 #include "CameraModeConfigs/InputFollowCameraModeConfig.h"
+#include "Components/BoxComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameplayTagContainer.h"
+
+namespace
+{
+	struct FScopedCameraTestWorld
+	{
+		UWorld* World = nullptr;
+		APlayerController* PC = nullptr;
+		APawn* Pawn = nullptr;
+		AEnhancedPlayerCameraManager* CamMgr = nullptr;
+
+		FScopedCameraTestWorld(const FVector& PawnLocation, const FRotator& ControlRot)
+		{
+			const FName UniqueWorldName = MakeUniqueObjectName(GetTransientPackage(), UWorld::StaticClass(), TEXT("ECSTestWorld"));
+			World = UWorld::CreateWorld(EWorldType::Game, false, UniqueWorldName, GetTransientPackage(), true);
+			if (!World)
+			{
+				return;
+			}
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+			Pawn = World->SpawnActor<APawn>(APawn::StaticClass(), PawnLocation, FRotator::ZeroRotator, SpawnParams);
+			if (Pawn && !Pawn->GetRootComponent())
+			{
+				USceneComponent* Root = NewObject<USceneComponent>(Pawn, TEXT("TestRoot"));
+				Pawn->SetRootComponent(Root);
+				Root->RegisterComponent();
+				Pawn->SetActorLocation(PawnLocation);
+			}
+
+			PC = World->SpawnActor<APlayerController>(APlayerController::StaticClass(), PawnLocation, ControlRot, SpawnParams);
+			if (PC)
+			{
+				PC->PlayerCameraManagerClass = AEnhancedPlayerCameraManager::StaticClass();
+				PC->SpawnPlayerCameraManager();
+				CamMgr = Cast<AEnhancedPlayerCameraManager>(PC->PlayerCameraManager);
+				if (Pawn)
+				{
+					PC->Possess(Pawn);
+				}
+				PC->SetControlRotation(ControlRot);
+			}
+		}
+
+		AActor* SpawnBlockingWall(const FVector& Center, const FVector& BoxExtent) const
+		{
+			if (!World)
+			{
+				return nullptr;
+			}
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AActor* Wall = World->SpawnActor<AActor>(AActor::StaticClass(), Center, FRotator::ZeroRotator, SpawnParams);
+			if (!Wall)
+			{
+				return nullptr;
+			}
+			UBoxComponent* Box = NewObject<UBoxComponent>(Wall, TEXT("BlockingWallBox"));
+			Wall->SetRootComponent(Box);
+			Box->SetBoxExtent(BoxExtent, true);
+			Box->SetWorldLocation(Center);
+			Box->SetCollisionObjectType(ECC_WorldStatic);
+			Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			Box->SetCollisionResponseToAllChannels(ECR_Ignore);
+			Box->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+			Box->RegisterComponent();
+			Box->UpdateBounds();
+			return Wall;
+		}
+
+		~FScopedCameraTestWorld()
+		{
+			if (World)
+			{
+				World->DestroyWorld(false);
+				World = nullptr;
+			}
+		}
+	};
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FEnhancedCameraCollisionOffsetTest,
@@ -168,6 +256,207 @@ bool FEnhancedCameraStackPushPopTest::RunTest(const FString& Parameters)
 	// Pop on empty stack is a safe no-op.
 	CamMgr->PopCameraMode();
 	TestEqual(TEXT("Empty stack Pop keeps BaseMode intact"), CamMgr->ActiveMode, static_cast<UCameraModeConfigBase*>(BaseMode));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FEnhancedCameraWallClippingTest,
+	"EnhancedCamera.Physics.WallClippingAndBounds",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FEnhancedCameraWallClippingTest::RunTest(const FString& Parameters)
+{
+	constexpr float BoomLength = 300.f;
+	constexpr float MinDistFromPivot = 10.f;
+	constexpr float WallFaceX = -150.f;
+	constexpr float WallHalfThickness = 20.f;
+	constexpr float FixedDt = 1.f / 60.f;
+
+	const FVector PawnLoc(0.f, 0.f, 100.f);
+	FScopedCameraTestWorld Env(PawnLoc, FRotator::ZeroRotator);
+	TestNotNull(TEXT("Test world created"), Env.World);
+	TestNotNull(TEXT("Test camera manager spawned"), Env.CamMgr);
+	TestNotNull(TEXT("Test pawn spawned"), Env.Pawn);
+	if (!Env.World || !Env.CamMgr || !Env.Pawn)
+	{
+		return false;
+	}
+
+	// Place blocking wall between pawn (X=0) and desired camera (X=-300). Wall inner face sits at X=-150.
+	AActor* Wall = Env.SpawnBlockingWall(FVector(WallFaceX - WallHalfThickness, 0.f, 100.f), FVector(WallHalfThickness, 200.f, 200.f));
+	TestNotNull(TEXT("Blocking wall spawned"), Wall);
+
+	UGenericCameraModeConfig* Mode = NewObject<UGenericCameraModeConfig>(Env.CamMgr);
+	Mode->CameraBoomLength = BoomLength;
+	Mode->bEnableSafeCollisionUpdate = true;
+	Mode->CameraCollisionProbeSize = 12.f;
+	Mode->CameraCollisionInterpSpeed = 20.f;
+	Mode->bEnableLag = false;
+	Mode->TransitionDuration = 0.f;
+	Env.CamMgr->SetCameraModeConfig(Mode, FGameplayTag());
+
+	// Confirm the physics scene actually detects our blocking wall before trusting camera assertions.
+	FHitResult SanityHit;
+	FCollisionQueryParams SanityParams(SCENE_QUERY_STAT(ECSTestSanity), false, Env.Pawn);
+	const bool bWallBlocksSweep = Env.World->SweepSingleByChannel(
+		SanityHit,
+		PawnLoc,
+		PawnLoc + FVector(-BoomLength, 0.f, 0.f),
+		FQuat::Identity,
+		ECC_Camera,
+		FCollisionShape::MakeSphere(Mode->CameraCollisionProbeSize),
+		SanityParams);
+	TestTrue(TEXT("Physics scene sweep hits blocking wall"), bWallBlocksSweep && SanityHit.bBlockingHit);
+
+	for (int32 Frame = 0; Frame < 120; ++Frame)
+	{
+		static_cast<APlayerCameraManager*>(Env.CamMgr)->UpdateCamera(FixedDt);
+		const FVector CamLoc = Env.CamMgr->GetCameraCacheView().Location;
+		const float DistToPivot = FVector::Dist(CamLoc, PawnLoc);
+
+		TestTrue(
+			FString::Printf(TEXT("Frame %d: camera stays in front of wall face (X=%.2f > %.2f)"), Frame, CamLoc.X, WallFaceX),
+			CamLoc.X > WallFaceX);
+		TestTrue(
+			FString::Printf(TEXT("Frame %d: distance to pivot within [Min, Boom] (%.2f)"), Frame, DistToPivot),
+			DistToPivot >= MinDistFromPivot - 0.5f && DistToPivot <= BoomLength + 0.5f);
+	}
+
+	// Remove wall and confirm camera recovers smoothly back out toward full boom length.
+	Wall->Destroy();
+	for (int32 Frame = 0; Frame < 120; ++Frame)
+	{
+		static_cast<APlayerCameraManager*>(Env.CamMgr)->UpdateCamera(FixedDt);
+	}
+	const FVector RecoveredLoc = Env.CamMgr->GetCameraCacheView().Location;
+	const float RecoveredDist = FVector::Dist(RecoveredLoc, PawnLoc);
+	TestTrue(
+		FString::Printf(TEXT("After wall removal, camera recovers close to full boom length (%.2f vs %.2f)"), RecoveredDist, BoomLength),
+		RecoveredDist > BoomLength * 0.95f && RecoveredDist <= BoomLength + 0.5f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FEnhancedCameraCornerClippingTest,
+	"EnhancedCamera.Physics.CornerClippingAndBounds",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FEnhancedCameraCornerClippingTest::RunTest(const FString& Parameters)
+{
+	constexpr float BoomLength = 300.f;
+	constexpr float BackWallFaceX = -120.f;
+	constexpr float SideWallFaceY = 120.f;
+	constexpr float WallHalfThickness = 20.f;
+	constexpr float FixedDt = 1.f / 60.f;
+
+	const FVector PawnLoc(0.f, 0.f, 100.f);
+	// Yaw -45° puts boom backward into (-X, +Y) straight toward the 90-degree corner.
+	const FRotator CornerLookRot(0.f, -45.f, 0.f);
+	FScopedCameraTestWorld Env(PawnLoc, CornerLookRot);
+	if (!Env.World || !Env.CamMgr || !Env.Pawn)
+	{
+		return false;
+	}
+
+	Env.SpawnBlockingWall(FVector(BackWallFaceX - WallHalfThickness, 0.f, 100.f), FVector(WallHalfThickness, 400.f, 200.f));
+	Env.SpawnBlockingWall(FVector(0.f, SideWallFaceY + WallHalfThickness, 100.f), FVector(400.f, WallHalfThickness, 200.f));
+
+	UGenericCameraModeConfig* Mode = NewObject<UGenericCameraModeConfig>(Env.CamMgr);
+	Mode->CameraBoomLength = BoomLength;
+	Mode->bEnableSafeCollisionUpdate = true;
+	Mode->CameraCollisionProbeSize = 12.f;
+	Mode->CameraCollisionInterpSpeed = 20.f;
+	Mode->bEnableLag = false;
+	Mode->TransitionDuration = 0.f;
+	Env.CamMgr->SetCameraModeConfig(Mode, FGameplayTag());
+
+	for (int32 Frame = 0; Frame < 90; ++Frame)
+	{
+		static_cast<APlayerCameraManager*>(Env.CamMgr)->UpdateCamera(FixedDt);
+		const FVector CamLoc = Env.CamMgr->GetCameraCacheView().Location;
+		const float DistToPivot = FVector::Dist(CamLoc, PawnLoc);
+
+		TestTrue(
+			FString::Printf(TEXT("Frame %d: camera stays inside corner X bound (%.2f > %.2f)"), Frame, CamLoc.X, BackWallFaceX),
+			CamLoc.X > BackWallFaceX);
+		TestTrue(
+			FString::Printf(TEXT("Frame %d: camera stays inside corner Y bound (%.2f < %.2f)"), Frame, CamLoc.Y, SideWallFaceY),
+			CamLoc.Y < SideWallFaceY);
+		TestTrue(
+			FString::Printf(TEXT("Frame %d: corner distance never exceeds boom length (%.2f)"), Frame, DistToPivot),
+			DistToPivot <= BoomLength + 0.5f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FEnhancedCameraSmoothnessNoJitterTest,
+	"EnhancedCamera.Smoothness.LagAndNoJitterAtOrigin",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FEnhancedCameraSmoothnessNoJitterTest::RunTest(const FString& Parameters)
+{
+	constexpr float BoomLength = 250.f;
+	constexpr float FixedDt = 1.f / 60.f;
+
+	// Start specifically at world origin (0,0,0) to guard against the old IsNearlyZero() sentinel reset bug.
+	FScopedCameraTestWorld Env(FVector::ZeroVector, FRotator::ZeroRotator);
+	if (!Env.World || !Env.CamMgr || !Env.Pawn)
+	{
+		return false;
+	}
+
+	UGenericCameraModeConfig* Mode = NewObject<UGenericCameraModeConfig>(Env.CamMgr);
+	Mode->CameraBoomLength = BoomLength;
+	Mode->bEnableLag = true;
+	Mode->LagSpeed = 8.f;
+	Mode->bEnableSafeCollisionUpdate = false;
+	Mode->TransitionDuration = 0.f;
+	Env.CamMgr->SetCameraModeConfig(Mode, FGameplayTag());
+
+	// Prime first frame at origin.
+	static_cast<APlayerCameraManager*>(Env.CamMgr)->UpdateCamera(FixedDt);
+	TestTrue(TEXT("HasInitializedSmoothing stays true at world origin"), Env.CamMgr->HasInitializedSmoothing());
+
+	// Step pawn forward by 100cm (well below snap threshold) and measure convergence smoothness.
+	const FVector TargetPawnLoc(100.f, 0.f, 0.f);
+	Env.Pawn->SetActorLocation(TargetPawnLoc);
+	const FVector TargetCamLoc(100.f - BoomLength, 0.f, 0.f);
+
+	float PrevRemainingDist = TNumericLimits<float>::Max();
+	float MaxSingleFrameStep = 0.f;
+	FVector PrevCamLoc = Env.CamMgr->GetCameraCacheView().Location;
+	int32 ReversalCount = 0;
+
+	for (int32 Frame = 0; Frame < 60; ++Frame)
+	{
+		static_cast<APlayerCameraManager*>(Env.CamMgr)->UpdateCamera(FixedDt);
+		const FMinimalViewInfo View = Env.CamMgr->GetCameraCacheView();
+
+		TestFalse(TEXT("Camera Location has no NaN"), View.Location.ContainsNaN());
+		TestFalse(TEXT("Camera Rotation has no NaN"), View.Rotation.ContainsNaN());
+		TestTrue(TEXT("Camera FOV is finite"), FMath::IsFinite(View.FOV));
+
+		const float StepDist = FVector::Dist(View.Location, PrevCamLoc);
+		MaxSingleFrameStep = FMath::Max(MaxSingleFrameStep, StepDist);
+
+		const float RemainingDist = FVector::Dist(View.Location, TargetCamLoc);
+		if (RemainingDist > PrevRemainingDist + 0.01f)
+		{
+			++ReversalCount;
+		}
+
+		PrevRemainingDist = RemainingDist;
+		PrevCamLoc = View.Location;
+	}
+
+	TestEqual(TEXT("Zero oscillation/jitter reversals during lag convergence"), ReversalCount, 0);
+	TestTrue(
+		FString::Printf(TEXT("No sudden snap spike (max frame step %.2f cm < 50 cm)"), MaxSingleFrameStep),
+		MaxSingleFrameStep < 50.f);
+	TestTrue(
+		FString::Printf(TEXT("Camera smoothly converged to target (remaining %.2f cm < 1.0 cm)"), PrevRemainingDist),
+		PrevRemainingDist < 1.f);
 	return true;
 }
 
